@@ -45,7 +45,7 @@ def merge_values(a, b, path="$", stats=None):
     if isinstance(a, dict) and isinstance(b, dict):
         out = dict(a)
         for k,v in b.items():
-            key = str(k)\n            child_path = path + "." + key\n            out[key] = merge_values(out[key], v, child_path, stats) if key in out else v
+            out[str(k)] = merge_values(out[str(k)], v, path + "." + str(k), stats) if str(k) in out else v
         return out
     if isinstance(a, list) and isinstance(b, list):
         out = list(a)

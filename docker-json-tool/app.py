@@ -117,7 +117,7 @@ def merge():
         a,_ = parse_payload(body.get("source1",""))
         b,_ = parse_payload(body.get("source2",""))
         stats = {"added":0,"duplicates":0,"conflicts":[]}
-        merged = merge_values(a,b,stats)
+        merged = merge_values(a,b,"$",stats)
         report = validate(merged)
         return jsonify(ok=True,data=merged,json_text=json.dumps(merged,ensure_ascii=False,indent=2),merge_stats=stats,validation=report)
     except Exception as e:

@@ -1,7 +1,19 @@
 services:
   lunatv-json-tool:
-    build: .
     container_name: lunatv-json-tool
+    image: lunatv-json-tool:latest
+    build:
+      context: https://github.com/ztesfyfi/lunatv-congfig.git#main:docker-json-tool
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${LUNATV_JSON_TOOL_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

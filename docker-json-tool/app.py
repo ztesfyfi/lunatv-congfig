@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify, render_template
-import base58, json, hashlib, requests
+import base58, json, hashlib, requests, traceback, logging
 from urllib.parse import urlparse
 
 app = Flask(__name__)
@@ -45,7 +45,7 @@ def merge_values(a, b, path="$", stats=None):
     if isinstance(a, dict) and isinstance(b, dict):
         out = dict(a)
         for k,v in b.items():
-            out[k] = merge_values(out[k],v,path+"."+k,stats) if k in out else v
+            key = str(k)\n            child_path = path + "." + key\n            out[key] = merge_values(out[key], v, child_path, stats) if key in out else v
         return out
     if isinstance(a, list) and isinstance(b, list):
         out = list(a)

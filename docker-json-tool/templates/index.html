@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LunaTV JSON 工具</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10141d;color:#e8edf5;font:15px system-ui,"PingFang SC",sans-serif}
+main{max-width:1150px;margin:auto;padding:24px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:25px;margin:0}.sub{color:#9aa8bd;margin:8px 0 20px}.tabs{display:flex;gap:8px;margin:18px 0}.tab,button{border:1px solid #354258;background:#1b2433;color:#e8edf5;border-radius:9px;padding:10px 15px;cursor:pointer}.tab.active,button.primary{background:#526de5;border-color:#526de5}
+.panel{background:#171e2b;border:1px solid #293449;border-radius:14px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.label{display:block;color:#aab8cc;margin:0 0 8px}textarea,input{width:100%;background:#0d121a;color:#e7edf7;border:1px solid #344156;border-radius:9px;padding:12px;font:13px ui-monospace,monospace}textarea{min-height:260px;resize:vertical}button{margin:6px 6px 0 0}.result{white-space:pre-wrap;word-break:break-word;color:#c7d5e9}.msg{padding:12px;border-radius:9px;background:#202b3b;margin:12px 0}.ok{color:#8ee0b1}.bad{color:#ff9d9d}.hidden{display:none}.foot{color:#8291a8;font-size:12px;margin-top:18px}
+@media(max-width:750px){main{padding:14px}.grid{grid-template-columns:1fr}textarea{min-height:200px}}
+</style></head><body><main>
+<div class="head"><h1>🌙 LunaTV JSON 工具</h1><span class="sub">Base58 解码 · JSON 合并 · 去重 · 校验</span></div>
+<div class="tabs"><button class="tab active" data-tab="convert">Base58 转 JSON</button><button class="tab" data-tab="merge">合并两份 JSON</button><button class="tab" data-tab="validate">校验 JSON</button></div>
+<section id="convert" class="view"><div class="panel"><label class="label">源地址（可选）</label><input id="url" placeholder="https://example.com/source.txt"><label class="label" style="margin-top:12px">Base58 或 JSON 内容</label><textarea id="source" placeholder="粘贴 Base58 编码或 JSON"></textarea><button class="primary" onclick="convert()">解码 / 格式化</button><button onclick="loadFile('source')">上传文件</button><button onclick="copy()">复制结果</button><button onclick="download()">下载 JSON</button></div></section>
+<section id="merge" class="view hidden"><div class="grid"><div class="panel"><label class="label">源 1</label><textarea id="source1" placeholder="JSON 或 Base58"></textarea><button onclick="loadFile('source1')">上传文件 1</button></div><div class="panel"><label class="label">源 2</label><textarea id="source2" placeholder="JSON 或 Base58"></textarea><button onclick="loadFile('source2')">上传文件 2</button></div></div><div class="panel"><button class="primary" onclick="merge()">合并、去重并校验</button><button onclick="copy()">复制结果</button><button onclick="download()">下载合并 JSON</button></div></section>
+<section id="validate" class="view hidden"><div class="panel"><label class="label">JSON 内容</label><textarea id="check" placeholder="粘贴 JSON"></textarea><button class="primary" onclick="validateJson()">开始校验</button><button onclick="loadFile('check')">上传文件</button></div></section>
+<div class="panel"><label class="label">结果 / 校验报告</label><div id="message" class="msg">等待操作…</div><textarea id="output" readonly></textarea><div id="report" class="result"></div></div>
+<div class="foot">建议仅在可信局域网运行。远程导入仅使用可信源地址。</div><input id="file" type="file" accept=".json,.txt" hidden>
+</main><script>
+let target="source";
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".view").forEach(x=>x.classList.add("hidden"));document.getElementById(b.dataset.tab).classList.remove("hidden")});
+function msg(t,ok=true){let e=document.getElementById("message");e.textContent=t;e.className="msg "+(ok?"ok":"bad")}
+async function call(path,p){let r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});let j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||"请求失败");return j}
+function show(j){document.getElementById("output").value=j.json_text||"";document.getElementById("report").textContent=JSON.stringify({merge:j.merge_stats,validation:j.validation||j.data},null,2);let v=j.validation||j.data;msg((v.valid?"校验通过":"发现错误")+(j.detected?"；格式："+j.detected:""),v.valid)}
+async function convert(){try{show(await call("/api/convert",{source:source.value,url:url.value.trim()}))}catch(e){msg(e.message,false)}}
+async function merge(){try{show(await call("/api/merge",{source1:source1.value,source2:source2.value}))}catch(e){msg(e.message,false)}}
+async function validateJson(){try{let j=await call("/api/validate",{source:check.value});report.textContent=JSON.stringify(j.data,null,2);msg(j.data.valid?"校验通过":"发现错误",j.data.valid)}catch(e){msg(e.message,false)}}
+function copy(){navigator.clipboard.writeText(output.value).then(()=>msg("已复制"))}
+function download(){let a=document.createElement("a"),b=new Blob([output.value],{type:"application/json;charset=utf-8"});a.href=URL.createObjectURL(b);a.download="lunatv.json";a.click();URL.revokeObjectURL(a.href)}
+function loadFile(id){target=id;file.click()}
+file.onchange=async e=>{if(e.target.files[0])document.getElementById(target).value=await e.target.files[0].text();e.target.value=""}
+</script></body></html>
